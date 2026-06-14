@@ -1,0 +1,148 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap');
+
+@import "tailwindcss";
+
+@theme {
+  --font-display: 'Barlow Condensed', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-sans: 'Outfit', sans-serif;
+  
+  --color-horror-bg: #030304;
+  --color-horror-green: #67a33c;
+  --color-horror-green-dark: #3b5f22;
+  --color-horror-red: #c92a2a;
+  --color-horror-red-dark: #7a1515;
+  --color-horror-card: #0d0e11;
+  --color-horror-border: #1f2229;
+  
+  --animate-flicker: flicker 4s infinite;
+  --animate-scanlines: scanline 6s linear infinite;
+}
+
+/* Custom Base resets */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-horror-bg);
+  background-image: radial-gradient(rgba(103, 163, 60, 0.025) 1.2px, transparent 1.2px);
+  background-size: 28px 28px;
+  color: #d1d5db; /* gray-300 */
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Selection */
+::selection {
+  background-color: var(--color-horror-green);
+  color: #000000;
+}
+
+/* Custom Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-horror-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: #1c1d22;
+  border: 1px solid var(--color-horror-border);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-horror-green);
+}
+
+/* Focus indicator for keyboard navigation */
+*:focus-visible {
+  outline: 2px solid var(--color-horror-green);
+  outline-offset: 2px;
+}
+
+/* CRT scanlines effect overlay */
+.scanlines-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    rgba(18, 16, 16, 0) 50%, 
+    rgba(0, 0, 0, 0.15) 50%
+  );
+  background-size: 100% 4px;
+  z-index: 999;
+  pointer-events: none;
+}
+
+/* Vignette overlay */
+.vignette-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.95);
+  z-index: 998;
+  pointer-events: none;
+}
+
+/* Flicker Keyframes for atmospheric light instability */
+@keyframes flicker {
+  0%, 19.999%, 22%, 62.999%, 64%, 64.999%, 70%, 100% {
+    opacity: 0.99;
+    filter: brightness(1);
+  }
+  20%, 21.999%, 63%, 63.999%, 65%, 69.999% {
+    opacity: 0.35;
+    filter: brightness(0.6);
+  }
+}
+
+/* Monospace military dossier layout elements */
+.dossier-stamp {
+  border: 2px dashed var(--color-horror-red);
+  color: var(--color-horror-red);
+  transform: rotate(-8deg);
+  font-family: var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dossier-border {
+  border: 1px solid var(--color-horror-border);
+}
+
+/* Flashlight Custom Mask Class */
+.flashlight-mask {
+  mask-image: radial-gradient(
+    circle 240px at var(--flashlight-x, 50%) var(--flashlight-y, 50%),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.4) 60%,
+    rgba(0, 0, 0, 0.05) 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    circle 240px at var(--flashlight-x, 50%) var(--flashlight-y, 50%),
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.4) 60%,
+    rgba(0, 0, 0, 0.05) 100%
+  );
+}
+
+/* Masked content styling (desaturated by default, saturated when illuminated) */
+.illuminated-content {
+  transition: filter 0.3s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flashlight-enabled .illuminated-content {
+    filter: grayscale(35%) contrast(100%) brightness(0.75);
+  }
+  .flashlight-enabled .illuminated-content:hover,
+  .flashlight-enabled .illuminated-content.in-flashlight {
+    filter: grayscale(0%) contrast(105%) brightness(1.15);
+  }
+}
