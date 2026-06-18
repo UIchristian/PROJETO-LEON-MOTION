@@ -6,83 +6,108 @@ import leonHero from '../assets/leon/leon-hero.png';
 
 export const Hero: React.FC = () => {
   const { language, setLanguage, t } = useLanguage();
-  const titleRef = useRef<HTMLDivElement | null>(null);
+  const titleContainerRef = useRef<HTMLDivElement | null>(null);
   const imageContainerRef = useRef<HTMLDivElement | null>(null);
   const detailsRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    // Check user preference for reduced motion
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
-    // Slow, dread-paced reveals by default, with rare dry flickers for tension
     const tl = gsap.timeline();
 
+    // Image emerges from the dark
     tl.fromTo(
       imageContainerRef.current,
-      { opacity: 0, scale: 1.05 },
-      { opacity: 1, scale: 1, duration: 2.2, ease: 'power2.out' }
+      { opacity: 0, scale: 1.15, filter: 'blur(10px) brightness(0)' },
+      { opacity: 1, scale: 1, filter: 'blur(0px) brightness(1)', duration: 3, ease: 'power3.out' }
     );
 
+    // Staggered Brutalist Reveal
     tl.fromTo(
-      titleRef.current,
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 1.5, ease: 'power3.out' },
-      '-=1.2'
+      titleContainerRef.current?.children || [],
+      { opacity: 0, y: 100, rotateX: 45 },
+      { opacity: 1, y: 0, rotateX: 0, duration: 1.5, stagger: 0.15, ease: 'expo.out' },
+      '-=2'
     );
 
     tl.fromTo(
       detailsRef.current,
-      { opacity: 0 },
-      { opacity: 1, duration: 1, ease: 'power1.inOut' },
-      '-=0.5'
+      { opacity: 0, x: -30 },
+      { opacity: 1, x: 0, duration: 1, ease: 'back.out(1.5)' },
+      '-=1'
     );
 
-    // Subtle ambient flicker effect for tension
+    // Parallax effect on mouse move
+    const handleMouseParallax = (e: MouseEvent) => {
+      if (!containerRef.current) return;
+      
+      const { innerWidth, innerHeight } = window;
+      const xPos = (e.clientX / innerWidth - 0.5) * 30;
+      const yPos = (e.clientY / innerHeight - 0.5) * 30;
+
+      gsap.to(imageContainerRef.current, {
+        x: xPos,
+        y: yPos,
+        duration: 1,
+        ease: 'power2.out',
+      });
+      
+      gsap.to(titleContainerRef.current, {
+        x: -xPos * 0.4,
+        y: -yPos * 0.4,
+        duration: 1.5,
+        ease: 'power2.out',
+      });
+    };
+
+    window.addEventListener('mousemove', handleMouseParallax);
+
+    // Occasional subtle glitch/flicker
     const flickerTimer = setInterval(() => {
-      if (Math.random() > 0.7) {
-        gsap.fromTo(
-          imageContainerRef.current,
-          { filter: 'brightness(0.5) contrast(1.2) grayscale(0.8)' },
-          {
-            filter: 'brightness(1) contrast(1) grayscale(0.2)',
-            duration: 0.15,
-            yoyo: true,
-            repeat: 1,
-            ease: 'rough({ strength: 2, points: 5, template: linear, taper: none, randomize: true, clamp: true })',
+      if (Math.random() > 0.7 && imageContainerRef.current) {
+        gsap.to(imageContainerRef.current, {
+          opacity: 0.7,
+          scale: 1.02,
+          filter: 'brightness(1.2) grayscale(0.5)',
+          duration: 0.08,
+          yoyo: true,
+          repeat: 3,
+          ease: 'power1.inOut',
+          onComplete: () => {
+            gsap.set(imageContainerRef.current, { filter: 'brightness(1) grayscale(0.2)' });
           }
-        );
+        });
       }
-    }, 12000);
+    }, 9000);
 
-    return () => clearInterval(flickerTimer);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseParallax);
+      clearInterval(flickerTimer);
+    };
   }, []);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    e.currentTarget.style.setProperty('--local-x', `${x}px`);
-    e.currentTarget.style.setProperty('--local-y', `${y}px`);
-  };
 
   return (
     <section
       id="hero"
-      className="relative min-h-screen w-full flex flex-col justify-between items-center px-4 md:px-8 py-12 overflow-hidden border-b border-horror-border/30"
+      ref={containerRef}
+      className="relative min-h-screen w-full overflow-hidden bg-horror-bg"
       aria-label="Hero Section"
+      style={{ perspective: '1000px' }}
     >
-      {/* Dossier Header Classification Labels & Lang Switcher */}
-      <div className="w-full max-w-7xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-xs font-mono uppercase tracking-widest text-gray-500 border-b border-horror-border/40 pb-4">
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
+      <div className="film-grain" />
+      
+      {/* Absolute Header (Top Level Z) */}
+      <div className="absolute top-0 left-0 w-full z-40 px-4 md:px-8 py-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-xs font-mono uppercase tracking-widest text-gray-500">
+        <div className="flex flex-wrap gap-x-6 gap-y-2 mix-blend-difference text-gray-300">
           <span>[ {t.fileStatus} ]</span>
           <span>[ {t.department} ]</span>
         </div>
         <div className="flex flex-wrap items-center gap-6">
-          <span>{t.classifiedTitle}</span>
+          <span className="mix-blend-difference text-gray-300">{t.classifiedTitle}</span>
           
-          {/* Language Selector Selector */}
-          <div className="flex gap-2 items-center text-gray-400 border border-horror-border/80 px-2 py-0.5 bg-horror-card/40">
+          <div className="flex gap-2 items-center text-gray-400 border border-horror-border/80 px-2 py-0.5 bg-horror-card/80 backdrop-blur-sm pointer-events-auto">
             <span className="text-[10px] text-gray-600">[ LANG:</span>
             {(['en', 'pt', 'es'] as Language[]).map((lang, idx) => (
               <React.Fragment key={lang}>
@@ -105,105 +130,58 @@ export const Hero: React.FC = () => {
         </div>
       </div>
 
-      {/* Hero Content Grid */}
-      <div className="w-full max-w-7xl flex-grow grid grid-cols-1 lg:grid-cols-12 gap-8 items-center py-12 md:py-16">
-        {/* Left Column: Dossier Metadata and Identity */}
-        <div className="lg:col-span-5 flex flex-col items-start text-left z-30">
-          <div className="inline-block px-2 py-1 bg-horror-red/10 border border-horror-red/40 text-horror-red font-mono text-xs uppercase tracking-widest mb-6 animate-pulse-slow">
-            {t.dossierId}
-          </div>
+      {/* BACKGROUND LAYER: Image */}
+      <div 
+        ref={imageContainerRef}
+        className="absolute inset-[-5%] w-[110%] h-[110%] flex justify-center items-center z-10 opacity-0 transform-gpu"
+      >
+        <img
+          src={leonHero}
+          alt="Leon S. Kennedy"
+          className="w-full h-full object-cover object-center filter grayscale-[0.2] brightness-90 saturate-[1.1]"
+        />
+        {/* Scrim overlays to blend image into the dark bg */}
+        <div className="absolute inset-0 bg-gradient-to-t from-horror-bg via-horror-bg/50 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-horror-bg/80 via-transparent to-transparent pointer-events-none" />
+      </div>
 
-          <div ref={titleRef} className="space-y-1">
-            <span className="block font-mono text-xs text-horror-green tracking-wider uppercase font-semibold">
-              {t.subjectName}
-            </span>
-            <h1 className="font-display text-6xl md:text-8xl lg:text-9xl text-white font-extrabold tracking-tight leading-none">
-              LEON S.<br />
-              <span className="text-gray-100">KENNEDY</span>
-            </h1>
-          </div>
-
-          <p className="mt-6 text-base md:text-lg text-gray-400 font-sans max-w-md leading-relaxed">
-            {t.tagline}
-          </p>
-
-          {/* Dossier Monospace Table Info */}
-          <div ref={detailsRef} className="mt-8 w-full max-w-sm space-y-2 border border-horror-border/60 bg-horror-card/50 p-4 font-mono text-xs">
-            <div className="flex justify-between border-b border-horror-border/40 pb-1">
-              <span className="text-gray-500">{t.originLabel}</span>
-              <span className="text-gray-300 font-medium">{t.originValue}</span>
-            </div>
-            <div className="flex justify-between border-b border-horror-border/40 pb-1">
-              <span className="text-gray-500">{t.statusLabel}</span>
-              <span className="text-horror-green font-semibold">{t.statusValue}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-500">{t.clearanceLabel}</span>
-              <span className="text-horror-red font-semibold">{t.clearanceValue}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Centerpiece Image */}
-        <div className="lg:col-span-7 relative flex justify-center items-center h-[400px] md:h-[550px] lg:h-[650px] w-full z-20">
-          {/* Classified Stamp */}
-          <div className="absolute top-4 right-10 z-30 pointer-events-none select-none">
-            <div className="dossier-stamp px-4 py-2 text-sm md:text-base font-bold border-4 rounded">
-              {t.stampText}
-            </div>
-          </div>
-
-          {/* Image Container with Local Flashlight Spotlight */}
-          <div
-            ref={imageContainerRef}
-            onMouseMove={handleMouseMove}
-            className="relative w-full h-full border border-horror-border/80 overflow-hidden bg-horror-card scanline group cursor-crosshair"
-            style={{
-              ['--local-x' as any]: '50%',
-              ['--local-y' as any]: '50%',
-            }}
-          >
-            {/* Base Image: Bright and visible by default */}
-            <img
-              src={leonHero}
-              alt="Leon S. Kennedy in action holding a weapon with orange fire reflecting behind him"
-              loading="eager"
-              className="w-full h-full object-cover select-none filter grayscale-0 brightness-95 transition-all duration-300"
-              style={{ aspectRatio: '16/9' }}
-            />
-
-            {/* Spotlight Overlay Image: Fully Lit & Colored (Revealed by cursor position) */}
-            <div
-              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-30"
-              style={{
-                maskImage: `radial-gradient(circle 140px at var(--local-x) var(--local-y), black 20%, transparent 100%)`,
-                WebkitMaskImage: `radial-gradient(circle 140px at var(--local-x) var(--local-y), black 20%, transparent 100%)`,
-              }}
-            >
-              <img
-                src={leonHero}
-                alt=""
-                className="w-full h-full object-cover select-none filter grayscale-0 brightness-[1.15]"
-                style={{ aspectRatio: '16/9' }}
-              />
-            </div>
-
-            {/* Dark Scrim Overlap protection */}
-            <div className="absolute inset-0 bg-gradient-to-t from-horror-bg via-transparent to-transparent opacity-80 pointer-events-none z-20" />
-            <div className="absolute inset-0 bg-gradient-to-r from-horror-bg/85 via-transparent to-transparent lg:block hidden pointer-events-none z-20" />
-            
-            {/* Ambient vignette frame */}
-            <div className="absolute inset-0 border-[12px] border-horror-bg pointer-events-none z-30" />
-          </div>
+      {/* FOREGROUND LAYER: Massive Typographic Brutalism */}
+      <div className="absolute inset-0 z-20 flex justify-center items-center pointer-events-none px-4">
+        <div ref={titleContainerRef} className="flex flex-col items-center justify-center w-full transform-gpu" style={{ perspective: '1000px' }}>
+          <h1 className="font-display text-[18vw] md:text-[14vw] leading-[0.8] text-white font-black tracking-tighter uppercase text-center w-full flex flex-col drop-shadow-2xl opacity-90">
+            <span className="block transform-gpu will-change-transform">LEON S.</span>
+            <span className="block transform-gpu will-change-transform text-transparent" style={{ WebkitTextStroke: '2px rgba(255,255,255,0.8)' }}>KENNEDY</span>
+          </h1>
         </div>
       </div>
 
-      {/* Scroll Indicator */}
-      <div className="w-full flex flex-col items-center justify-center gap-2 z-30 mt-6">
-        <span className="font-mono text-[10px] tracking-widest text-gray-500 uppercase">
-          {t.descentText}
-        </span>
-        <div className="w-[1px] h-12 bg-gradient-to-b from-horror-green via-horror-green/30 to-transparent animate-pulse-slow" />
+      {/* BOTTOM INFO LAYER */}
+      <div className="absolute bottom-0 left-0 w-full z-40 p-4 md:p-8 flex flex-col md:flex-row justify-between items-end gap-8 pointer-events-none">
+        <div ref={detailsRef} className="w-full md:max-w-sm space-y-2 border border-horror-border/40 bg-horror-card/80 backdrop-blur-md p-4 font-mono text-xs shadow-2xl pointer-events-auto">
+          <div className="inline-block px-2 py-1 bg-horror-red/20 text-horror-red font-mono text-[10px] uppercase tracking-widest mb-4 animate-pulse-slow">
+            {t.dossierId}
+          </div>
+          <div className="flex justify-between border-b border-horror-border/40 pb-1">
+            <span className="text-gray-500">{t.originLabel}</span>
+            <span className="text-gray-300 font-medium">{t.originValue}</span>
+          </div>
+          <div className="flex justify-between border-b border-horror-border/40 pb-1">
+            <span className="text-gray-500">{t.statusLabel}</span>
+            <span className="text-horror-green font-semibold">{t.statusValue}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-500">{t.clearanceLabel}</span>
+            <span className="text-horror-red font-semibold">{t.clearanceValue}</span>
+          </div>
+        </div>
+
+        {/* Scroll Indicator */}
+        <div className="flex flex-col items-center justify-center gap-2">
+          <span className="font-mono text-[10px] tracking-widest text-gray-500 uppercase mix-blend-difference">
+            {t.descentText}
+          </span>
+          <div className="w-[1px] h-16 bg-gradient-to-b from-horror-green via-horror-green/30 to-transparent animate-pulse-slow" />
+        </div>
       </div>
     </section>
   );

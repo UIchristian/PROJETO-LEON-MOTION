@@ -270,9 +270,9 @@ export const Timeline: React.FC = () => {
                       onMouseMove={handleImageMouseMove}
                       className="timeline-image-wrapper relative w-full h-[220px] md:h-[280px] lg:h-[320px] border border-horror-border/80 bg-horror-card overflow-hidden group cursor-crosshair"
                       style={{
-                        ['--local-x' as any]: '50%',
-                        ['--local-y' as any]: '50%',
-                      }}
+                        '--local-x': '50%',
+                        '--local-y': '50%',
+                      } as React.CSSProperties}
                     >
                       {/* Base Image: Bright and visible by default */}
                       <img

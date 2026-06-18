@@ -6,15 +6,22 @@ interface LayoutProps {
 }
 
 export const Layout: React.FC<LayoutProps> = ({ children }) => {
-  const [flashlightPos, setFlashlightPos] = useState({ x: 0, y: 0 });
+  const [flashlightPos, setFlashlightPos] = useState({ 
+    x: typeof window !== 'undefined' ? window.innerWidth / 2 : 0, 
+    y: typeof window !== 'undefined' ? window.innerHeight / 2 : 0 
+  });
   const [hasMovedMouse, setHasMovedMouse] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+    return false;
+  });
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   // Check prefers-reduced-motion
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mediaQuery.matches);
 
     const listener = (e: MediaQueryListEvent) => {
       setReducedMotion(e.matches);
@@ -27,11 +34,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   useEffect(() => {
     if (reducedMotion) return;
 
-    // Set initial position to center of viewport
-    setFlashlightPos({
-      x: window.innerWidth / 2,
-      y: window.innerHeight / 2,
-    });
+
 
     const handleMouseMove = (e: MouseEvent) => {
       setFlashlightPos({ x: e.clientX, y: e.clientY });
